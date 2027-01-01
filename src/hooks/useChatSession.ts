@@ -3,7 +3,9 @@ import { useMemo, useRef, useState } from 'react'
 
 import {
   DEFAULT_MAX_TOKENS,
+  DEFAULT_REPETITION_PENALTY,
   DEFAULT_TEMPERATURE,
+  MAX_HISTORY_CHARS,
   SYSTEM_PROMPT,
   WELCOME_MESSAGE,
 } from '../lib/modelConfig'
@@ -29,6 +31,32 @@ function createMessage(
 }
 
 const INITIAL_MESSAGES: ChatMessage[] = [createMessage('assistant', WELCOME_MESSAGE)]
+
+// Replay only the most recent turns, newest-first within a character budget, so the
+// prompt always fits the model's 4096-token window no matter how long the session runs.
+function buildRequestMessages(history: ChatMessage[], nextInput: string) {
+  const priorTurns = history.filter((message) => message.role !== 'system')
+  const windowed: Array<{ role: ChatMessage['role']; content: string }> = []
+  let budget = MAX_HISTORY_CHARS
+
+  for (let index = priorTurns.length - 1; index >= 0; index -= 1) {
+    const { role, content } = priorTurns[index]
+    const cost = content.length
+
+    if (windowed.length > 0 && cost > budget) {
+      break
+    }
+
+    windowed.unshift({ role, content })
+    budget -= cost
+  }
+
+  return [
+    { role: 'system' as const, content: SYSTEM_PROMPT },
+    ...windowed,
+    { role: 'user' as const, content: nextInput },
+  ]
+}
 
 export function useChatSession({ engine, modelReady }: UseChatSessionOptions) {
   const [store, setStore] = useState<ChatStore>({
@@ -60,13 +88,7 @@ export function useChatSession({ engine, modelReady }: UseChatSessionOptions) {
 
     const userMessage = createMessage('user', trimmedInput)
     const assistantMessage = createMessage('assistant', '', { streaming: true })
-    const requestMessages = [
-      { role: 'system' as const, content: SYSTEM_PROMPT },
-      ...store.messages
-        .filter((message) => message.role !== 'system')
-        .map(({ role, content }) => ({ role, content })),
-      { role: 'user' as const, content: trimmedInput },
-    ]
+    const requestMessages = buildRequestMessages(store.messages, trimmedInput)
 
     stopRequestedRef.current = false
     setInlineError(null)
@@ -84,6 +106,7 @@ export function useChatSession({ engine, modelReady }: UseChatSessionOptions) {
         messages: requestMessages,
         stream: true,
         temperature: DEFAULT_TEMPERATURE,
+        repetition_penalty: DEFAULT_REPETITION_PENALTY,
         max_tokens: DEFAULT_MAX_TOKENS,
       })
 
