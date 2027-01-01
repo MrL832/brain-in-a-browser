@@ -2,7 +2,7 @@
 
 A classroom-friendly AI demo app designed for teachers who want to show students how local, in-browser AI works without relying on a traditional backend chat service.
 
-This app runs a small language model directly in the browser using WebGPU and `@mlc-ai/web-llm`. It is built to be easy to explain on a projector, easy to test on student devices, and clear about what stays local.
+This app runs a small language model directly in the browser using WebGPU and `@mlc-ai/web-llm`. It is built to be easy to explain on a projector, easy to test on student devices, and clear about what stays local. It currently uses `Qwen2.5-1.5B-Instruct`; see [Model and Inference Settings](#model-and-inference-settings) for details.
 
 ## Why Teachers Might Use It
 
@@ -34,6 +34,14 @@ This app runs a small language model directly in the browser using WebGPU and `@
 - No server-side prompt storage is included in this MVP
 - Model files are downloaded once and then cached by the browser
 - Teachers should still remind students that copied or exported text is no longer local-only
+
+## Model and Inference Settings
+
+- **Model:** `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` — an instruction-tuned 1.5B-parameter model, 4-bit quantized, requiring about 1.6 GB of GPU memory
+- **Runtime:** `@mlc-ai/web-llm`, pinned to `0.2.86`
+- **Decoding:** temperature `0.3`, `repetition_penalty` `1.1`, and `max_tokens` `320`, tuned for short, factual classroom answers and to reduce looping
+- **System prompt:** a short persona prompt sets the app's role and asks for brief replies (at most a few sentences or a short bullet list unless more detail is requested); it is sent as a native system message
+- **Context:** the model's context window is 4096 tokens; the app replays only a sliding window of recent turns (about 8000 characters) and drops older ones, so a long lesson never overflows the window
 
 ## Running It Locally
 
