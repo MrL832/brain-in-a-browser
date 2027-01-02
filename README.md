@@ -4,6 +4,8 @@ A classroom-friendly AI demo app designed for teachers who want to show students
 
 This app runs a small language model directly in the browser using WebGPU and `@mlc-ai/web-llm`. It is built to be easy to explain on a projector, easy to test on student devices, and clear about what stays local. It currently uses `Qwen2.5-1.5B-Instruct`; see [Model and Inference Settings](#model-and-inference-settings) for details.
 
+**Live demo:** https://mrl832.github.io/brain-in-a-browser/
+
 ## Why Teachers Might Use It
 
 - Demonstrate what "AI running on your own device" actually means
@@ -81,6 +83,8 @@ Important details:
 - In GitHub repository settings, set Pages to use `GitHub Actions` as the source
 
 ## GitHub Pages
+
+The published site lives at https://mrl832.github.io/brain-in-a-browser/.
 
 To publish updates:
 
